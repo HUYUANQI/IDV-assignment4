@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8" />
+<title>IDV Assignment 4 — Bar Charts with Sorting & Filtering</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+
+<style>
+body {
+    font-family: Inter, sans-serif;
+    background: #f8fafc;
+    color: #1e293b;
+    padding: 40px;
+}
+
+h1 { font-size: 32px; margin-bottom: 20px; }
+h2 { font-size: 24px; margin-top: 60px; }
+
+.chart-box {
+    margin-top: 30px;
+    padding: 20px;
+    background: white;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.button-row { margin-bottom: 12px; }
+
+button {
+    margin-right: 6px;
+    padding: 6px 12px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+button:hover { background: #1d4ed8; }
+
+.tooltip {
+    position: absolute;
+    background: white;
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    opacity: 0;
+    pointer-events: none;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>IDV Assignment 4 — D3.js Interactive Charts</h1>
+<div id="tooltip" class="tooltip"></div>
+
+
+<!-- 🟦 第一张图（Data2） -->
+<h2>1. Accuracy of Models Under Attacks (Data2)</h2>
+<div id="controls_data2" class="button-row"></div>
+<div id="filter_data2" class="button-row"></div>
+<div id="bar_data2" class="chart-box"></div>
+
+
+<!-- 🟩 第二张图（Dataset Toggle） -->
+<h2>2. Combined Performance — StdAcc / CRR / CRA (Dataset Toggle)</h2>
+<div id="controls_merge" class="button-row"></div>
+<div id="dataset_merge" class="button-row"></div>
+<div id="filter_merge" class="button-row"></div>
+<div id="bar_merged" class="chart-box"></div>
+
+
+
+<script>
+/* ============================================================
+   GLOBAL TOOLTIP
+   ============================================================ */
+const tooltip = d3.select("#tooltip");
+
+
+
+/* ============================================================
+   DATASET 1 — DATA2 (Attacks)
+   ============================================================ */
+const data2 = {
+"No Attack":{"ERM":94.85,"DA":94.21,"PGDT":84.38,"TRADES":80.42,"MART":81.54,"RS":89.45,"IBP":48.4,"PRL":93.82,"TandT":94.23},
+"TIFGSM":{"ERM":35.1,"DA":33,"PGDT":65.7,"TRADES":62.9,"MART":69.1,"RS":45.4,"IBP":40.2,"PRL":34,"TandT":92.8},
+"MIFGSM":{"ERM":0,"DA":0,"PGDT":50.9,"TRADES":51.9,"MART":50.5,"RS":5.8,"IBP":38.1,"PRL":0,"TandT":92.8},
+"DIFGSM":{"ERM":1,"DA":0,"PGDT":51.75,"TRADES":50.5,"MART":53.6,"RS":4.1,"IBP":38.1,"PRL":3.1,"TandT":92.8},
+"VMIFGSM":{"ERM":0,"DA":0,"PGDT":51.1,"TRADES":50.9,"MART":51.9,"RS":4.1,"IBP":38.1,"PRL":0,"TandT":93.9},
+"TPGD":{"ERM":38.1,"DA":39.2,"PGDT":69.3,"TRADES":69.1,"MART":70.1,"RS":48.5,"IBP":50,"PRL":28.9,"TandT":91.8},
+"FGSM":{"ERM":29.9,"DA":25.8,"PGDT":57.95,"TRADES":54.6,"MART":61.9,"RS":28.9,"IBP":38.1,"PRL":25.8,"TandT":93.8},
+"RFGSM":{"ERM":0,"DA":0,"PGDT":49.15,"TRADES":50.4,"MART":48.5,"RS":3.7,"IBP":38.1,"PRL":0,"TandT":90},
+"BIM":{"ERM":0,"DA":0,"PGDT":52,"TRADES":57.2,"MART":47.4,"RS":2.1,"IBP":38.1,"PRL":0,"TandT":90.7},
+"FAB":{"ERM":1,"DA":2.1,"PGDT":43,"TRADES":46.4,"MART":40.2,"RS":5.3,"IBP":38.1,"PRL":4.1,"TandT":90.1},
+"CW":{"ERM":0,"DA":0,"PGDT":32.2,"TRADES":35.1,"MART":29.9,"RS":1,"IBP":40.2,"PRL":1,"TandT":92.9},
+"UPGD":{"ERM":0,"DA":0,"PGDT":49.85,"TRADES":50.5,"MART":49.8,"RS":5.1,"IBP":38.1,"PRL":0,"TandT":93.8},
+"FFGSM":{"ERM":19.6,"DA":23.7,"PGDT":60.55,"TRADES":55.7,"MART":66,"RS":33,"IBP":42.3,"PRL":29.9,"TandT":92.8},
+"Jitter":{"ERM":11.3,"DA":12.4,"PGDT":48.15,"TRADES":47.4,"MART":49.5,"RS":34,"IBP":39.2,"PRL":24.7,"TandT":90.7},
+"PGD":{"ERM":0,"DA":0,"PGDT":57.4,"TRADES":54.6,"MART":60.8,"RS":7.2,"IBP":40.2,"PRL":0,"TandT":91.8},
+"EOTPGD":{"ERM":0,"DA":0,"PGDT":50.1,"TRADES":50.3,"MART":50.5,"RS":3,"IBP":38.1,"PRL":0,"TandT":90.7},
+"APGD":{"ERM":0,"DA":0,"PGDT":48.4,"TRADES":51,"MART":46.4,"RS":1,"IBP":38.1,"PRL":0,"TandT":90.7},
+"NIFGSM":{"ERM":0,"DA":0,"PGDT":57.95,"TRADES":56.7,"MART":59.8,"RS":7.2,"IBP":38.1,"PRL":1,"TandT":92.8},
+"SiniFGSM":{"ERM":4.1,"DA":1,"PGDT":59,"TRADES":56.7,"MART":61.9,"RS":23.7,"IBP":38.1,"PRL":12.4,"TandT":93.7},
+"VNIFGSM":{"ERM":0,"DA":0,"PGDT":50.45,"TRADES":53,"MART":48.5,"RS":5.1,"IBP":38.1,"PRL":0,"TandT":92.9},
+"APGDT":{"ERM":0,"DA":0,"PGDT":40.9,"TRADES":44.3,"MART":38.1,"RS":0,"IBP":38.1,"PRL":0,"TandT":88.7},
+"Square":{"ERM":0,"DA":1,"PGDT":50.4,"TRADES":54,"MART":47.4,"RS":3.1,"IBP":38.1,"PRL":2.1,"TandT":88.08},
+"Add Gaussian Noise":{"ERM":25.8,"DA":43.3,"PGDT":79.1,"TRADES":78.4,"MART":80.4,"RS":74.2,"IBP":42.3,"PRL":45.4,"TandT":87.6},
+"OnePixel":{"ERM":79.4,"DA":83.5,"PGDT":78.05,"TRADES":74.2,"MART":82.5,"RS":83.5,"IBP":42.5,"PRL":80.4,"TandT":89.7},
+"Pixle":{"ERM":0,"DA":0,"PGDT":12.55,"TRADES":11.3,"MART":14.4,"RS":1,"IBP":10.3,"PRL":0,"TandT":17.5},
+"PGDL2":{"ERM":1,"DA":0,"PGDT":35.8,"TRADES":36.1,"MART":36.1,"RS":5.2,"IBP":36.1,"PRL":0,"TandT":92.9}
+};
+
+const modelList = ["ERM","DA","PGDT","TRADES","MART","RS","IBP","PRL","TandT"];
+
+
+
+/* ============================================================
+   BUTTON CREATOR (Common For Both Charts)
+   ============================================================ */
+function createButtons(controlDiv, filterDiv, renderFn, filteredHolder, sortHolder) {
+
+    d3.select(controlDiv).html("");
+    d3.select(filterDiv).html("");
+
+    d3.select(controlDiv)
+      .append("button").text("Sort ↓").on("click", ()=>{ sortHolder.value="desc"; renderFn(); });
+    d3.select(controlDiv)
+      .append("button").text("Sort ↑").on("click", ()=>{ sortHolder.value="asc"; renderFn(); });
+    d3.select(controlDiv)
+      .append("button").text("Reset").on("click", ()=>{
+          sortHolder.value="none";
+          filteredHolder.value="all";
+          renderFn();
+      });
+
+    modelList.forEach(m=>{
+        d3.select(filterDiv)
+          .append("button")
+          .text(m)
+          .on("click", ()=>{
+              filteredHolder.value = (filteredHolder.value===m ? "all":m);
+              renderFn();
+          });
+    });
+}
+
+
+
+/* ============================================================
+   CHART 1 — DATA2
+   ============================================================ */
+let filtered_model_data2 = { value:"all" };
+let sort_mode_data2 = { value:"none" };
+
+function drawBarData2() {
+
+    d3.select("#bar_data2").html("");
+
+    const width=950, height=480;
+    const margin={top:40,right:20,bottom:80,left:60};
+
+    let attacks = Object.keys(data2);
+
+    if(sort_mode_data2.value==="asc"){
+        attacks.sort((a,b)=> d3.mean(Object.values(data2[a])) - d3.mean(Object.values(data2[b])));
+    }
+    if(sort_mode_data2.value==="desc"){
+        attacks.sort((a,b)=> d3.mean(Object.values(data2[b])) - d3.mean(Object.values(data2[a])));
+    }
+
+    const svg = d3.select("#bar_data2")
+      .append("svg")
+      .attr("width",width)
+      .attr("height",height);
+
+    const x0 = d3.scaleBand()
+      .domain(attacks)
+      .range([margin.left,width-margin.right])
+      .padding(0.2);
+
+    const x1 = d3.scaleBand()
+      .domain(modelList)
+      .range([0,x0.bandwidth()])
+      .padding(0.08);
+
+    const y = d3.scaleLinear()
+      .domain([0,100])
+      .range([height-margin.bottom,margin.top]);
+
+    svg.append("g")
+      .attr("transform",`translate(0,${height-margin.bottom})`)
+      .call(d3.axisBottom(x0))
+      .selectAll("text")
+      .attr("transform","rotate(-60)")
+      .style("text-anchor","end")
+      .style("font-size","10px");
+
+    svg.append("g")
+      .attr("transform",`translate(${margin.left},0)`)
+      .call(d3.axisLeft(y));
+
+    const color = d3.scaleOrdinal()
+      .domain(modelList)
+      .range(d3.schemeTableau10);
+
+    svg.append("g")
+      .selectAll("g")
+      .data(attacks)
+      .enter()
+      .append("g")
+        .attr("transform", d => `translate(${x0(d)},0)`)
+        .selectAll("rect")
+        .data(d => modelList.map(model => ({
+            attack: d,
+            model: model,
+            value: data2[d][model]
+        })))
+        .enter()
+        .append("rect")
+        .attr("x", d=> x1(d.model))
+        .attr("y", height-margin.bottom)
+        .attr("width", x1.bandwidth())
+        .attr("height", 0)
+        .attr("fill", d=> color(d.model))
+        .style("opacity", d =>
+            filtered_model_data2.value==="all" ?
+            1 : (d.model===filtered_model_data2.value ? 1 : 0.15)
+        )
+        .on("mousemove", (event,d)=>{
+            tooltip.style("opacity",1)
+              .style("left",(event.pageX+10)+"px")
+              .style("top",(event.pageY)+"px")
+              .html(`<b>${d.attack}</b><br>${d.model}: ${d.value}`);
+        })
+        .on("mouseout", ()=> tooltip.style("opacity",0))
+        .transition()
+        .duration(800)
+        .attr("y", d=> y(d.value))
+        .attr("height", d=> height-margin.bottom - y(d.value));
+}
+
+createButtons("#controls_data2", "#filter_data2",
+              drawBarData2, filtered_model_data2, sort_mode_data2);
+drawBarData2();
+
+
+
+
+/* ============================================================
+   DATASET 2 — StdAcc / CRR / CRA (dataset toggle)
+   ============================================================ */
+const data1 = {
+"ERM":{"Std Acc":{"CIFAR100":81.03,"CIFAR10":94.85,"SVHN":94.44,"MNIST":99.37},
+        "CRR":{"CIFAR100":9.28,"CIFAR10":1.25,"SVHN":52.72,"MNIST":26.01},
+        "CRA":{"CIFAR100":4.52,"CIFAR10":1.25,"SVHN":51.04,"MNIST":24.96}},
+"DA":{"Std Acc":{"CIFAR100":78.27,"CIFAR10":94.21,"SVHN":94.69,"MNIST":99.42},
+        "CRR":{"CIFAR100":15.04,"CIFAR10":81.08,"SVHN":82.08,"MNIST":85.23},
+        "CRA":{"CIFAR100":6.15,"CIFAR10":76.07,"SVHN":82.01,"MNIST":84.12}},
+"PGDT":{"Std Acc":{"CIFAR100":64.35,"CIFAR10":84.38,"SVHN":91.19,"MNIST":99.16},
+        "CRR":{"CIFAR100":57.07,"CIFAR10":87.07,"SVHN":87.89,"MNIST":94.65},
+        "CRA":{"CIFAR100":32.93,"CIFAR10":82.9,"SVHN":86.68,"MNIST":94.63}},
+"TRADES":{"Std Acc":{"CIFAR100":62.55,"CIFAR10":80.42,"SVHN":86.16,"MNIST":99.1},
+        "CRR":{"CIFAR100":59.27,"CIFAR10":88.54,"SVHN":87.89,"MNIST":94.76},
+        "CRA":{"CIFAR100":38.85,"CIFAR10":78.8,"SVHN":84.76,"MNIST":94.61}},
+"MART":{"Std Acc":{"CIFAR100":63.68,"CIFAR10":81.54,"SVHN":90.2,"MNIST":98.94},
+        "CRR":{"CIFAR100":58.79,"CIFAR10":78.9,"SVHN":85.23,"MNIST":94.13},
+        "CRA":{"CIFAR100":49.37,"CIFAR10":72.21,"SVHN":78.82,"MNIST":94.09}},
+"RS":{"Std Acc":{"CIFAR100":56.87,"CIFAR10":89.45,"SVHN":88.35,"MNIST":97.16},
+        "CRR":{"CIFAR100":60.38,"CIFAR10":90,"SVHN":76.29,"MNIST":87.15},
+        "CRA":{"CIFAR100":47.5,"CIFAR10":87.98,"SVHN":70.64,"MNIST":86.29}},
+"IBP":{"Std Acc":{"CIFAR100":39.45,"CIFAR10":48.4,"SVHN":73.09,"MNIST":97.78},
+        "CRR":{"CIFAR100":49.34,"CIFAR10":54.7,"SVHN":61.94,"MNIST":89.18},
+        "CRA":{"CIFAR100":29.2,"CIFAR10":40,"SVHN":57.26,"MNIST":88.51}},
+"PRL":{"Std Acc":{"CIFAR100":64.89,"CIFAR10":93.82,"SVHN":92,"MNIST":99.32},
+        "CRR":{"CIFAR100":56.71,"CIFAR10":90.71,"SVHN":93.11,"MNIST":96.03},
+        "CRA":{"CIFAR100":50.77,"CIFAR10":90.63,"SVHN":91.07,"MNIST":95.01}},
+"TandT":{"Std Acc":{"CIFAR100":65.56,"CIFAR10":94.23,"SVHN":94.79,"MNIST":99.32},
+        "CRR":{"CIFAR100":62.05,"CIFAR10":95.08,"SVHN":93.15,"MNIST":97.8},
+        "CRA":{"CIFAR100":52.07,"CIFAR10":91.75,"SVHN":92.81,"MNIST":96.8}}
+};
+
+const datasets = ["CIFAR100","CIFAR10","SVHN","MNIST"];
+const metrics = ["Std Acc","CRR","CRA"];
+const metricColors = {
+    "Std Acc": "#2563eb",
+    "CRR": "#1e3a8a",
+    "CRA": "#dc2626"
+};
+
+let filtered_model_merge = { value:"all" };
+let sort_mode_merge = { value:"none" };
+let selected_dataset = { value:"CIFAR100" };
+
+
+
+/* ============================================================
+   CHART 2 — Dataset Toggle Chart
+   ============================================================ */
+function drawMergedChart() {
+
+    d3.select("#bar_merged").html("");
+
+    const width=1100, height=520;
+    const margin={top:40,right:20,bottom:100,left:70};
+
+    let models = Object.keys(data1);
+
+    if(sort_mode_merge.value==="asc"){
+        models.sort((a,b) =>
+            data1[a]["Std Acc"][selected_dataset.value] -
+            data1[b]["Std Acc"][selected_dataset.value]
+        );
+    }
+    if(sort_mode_merge.value==="desc"){
+        models.sort((a,b) =>
+            data1[b]["Std Acc"][selected_dataset.value] -
+            data1[a]["Std Acc"][selected_dataset.value]
+        );
+    }
+
+    const svg = d3.select("#bar_merged")
+      .append("svg")
+      .attr("width",width)
+      .attr("height",height);
+
+    const x0 = d3.scaleBand()
+      .domain(models)
+      .range([margin.left,width-margin.right])
+      .padding(0.25);
+
+    const x1 = d3.scaleBand()
+      .domain(metrics)
+      .range([0,x0.bandwidth()])
+      .padding(0.15);
+
+    const y = d3.scaleLinear()
+      .domain([0,100])
+      .range([height-margin.bottom,margin.top]);
+
+    svg.append("g")
+      .attr("transform",`translate(0,${height-margin.bottom})`)
+      .call(d3.axisBottom(x0))
+      .selectAll("text")
+      .attr("transform","rotate(-60)")
+      .style("text-anchor","end")
+      .style("font-size","11px");
+
+    svg.append("g")
+      .attr("transform",`translate(${margin.left},0)`)
+      .call(d3.axisLeft(y));
+
+    svg.selectAll("g.model")
+      .data(models)
+      .enter()
+      .append("g")
+        .attr("transform", d=> `translate(${x0(d)},0)`)
+        .selectAll("rect")
+        .data(d => metrics.map(m => ({
+            model:d,
+            metric:m,
+            value:data1[d][m][selected_dataset.value]
+        })))
+        .enter()
+        .append("rect")
+        .attr("x", d=>x1(d.metric))
+        .attr("y", height-margin.bottom)
+        .attr("width", x1.bandwidth())
+        .attr("height", 0)
+        .attr("fill", d=>metricColors[d.metric])
+        .style("opacity", d =>
+            filtered_model_merge.value==="all"
+              ? 1 : (d.model===filtered_model_merge.value?1:0.15)
+        )
+        .on("mousemove",(event,d)=>{
+            tooltip.style("opacity",1)
+              .style("left",(event.pageX+10)+"px")
+              .style("top",(event.pageY)+"px")
+              .html(`
+                <b>${d.model}</b><br>
+                ${selected_dataset.value}<br>
+                ${d.metric}: ${d.value.toFixed(2)}
+              `);
+        })
+        .on("mouseout",()=>tooltip.style("opacity",0))
+        .transition()
+        .duration(800)
+        .attr("y", d=>y(d.value))
+        .attr("height", d=> height-margin.bottom - y(d.value));
+}
+
+
+
+/* ============================================================
+   BUTTONS for Merged Chart
+   ============================================================ */
+function createMergeButtons() {
+
+    d3.select("#controls_merge").html("");
+    d3.select("#dataset_merge").html("");
+    d3.select("#filter_merge").html("");
+
+    d3.select("#controls_merge")
+      .append("button").text("Sort ↓").on("click", ()=>{ sort_mode_merge.value="desc"; drawMergedChart(); });
+    d3.select("#controls_merge")
+      .append("button").text("Sort ↑").on("click", ()=>{ sort_mode_merge.value="asc"; drawMergedChart(); });
+    d3.select("#controls_merge")
+      .append("button").text("Reset").on("click", ()=>{
+          sort_mode_merge.value="none";
+          filtered_model_merge.value="all";
+          drawMergedChart();
+      });
+
+    datasets.forEach(ds=>{
+        d3.select("#dataset_merge")
+          .append("button")
+          .text(ds)
+          .on("click", ()=>{
+              selected_dataset.value = ds;
+              drawMergedChart();
+          });
+    });
+
+    modelList.forEach(m=>{
+        d3.select("#filter_merge")
+          .append("button")
+          .text(m)
+          .on("click", ()=>{
+              filtered_model_merge.value = (filtered_model_merge.value===m ? "all":m);
+              drawMergedChart();
+          });
+    });
+}
+
+createMergeButtons();
+drawMergedChart();
+
+</script>
+
+</body>
+</html>
